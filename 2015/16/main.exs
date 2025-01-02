@@ -24,6 +24,6 @@ defmodule Aunt do
 end
 
 if {:ok, content} = File.read("INPUT") do
-	IO.puts("Part 1: #{Aunt.find(content, fn item, count -> Aunt.exact(item, count) end)}")
-	IO.puts("Part 2: #{Aunt.find(content, fn item, count -> Aunt.interval(item, count) end)}")
+	IO.puts("Part 1: #{Aunt.find(content, &Aunt.exact/2)}")
+	IO.puts("Part 2: #{Aunt.find(content, &Aunt.interval/2)}")
 end
