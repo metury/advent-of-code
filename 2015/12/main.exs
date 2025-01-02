@@ -10,6 +10,7 @@ end
 
 if {:ok, content} = File.read("INPUT") do
 	IO.puts("Part 1: #{JSON.count(content)}")
-	valid = Regex.replace(~r/\{[^\{\}]*\:"red"[^\{\}]*\}/, content, "")
-	IO.puts("Part 2: #{JSON.count(valid)}")
+	Regex.scan(~r/\{|\}|(?:\:"red")|(?:\-{0,1}[0-9]+)/, content)
+	|> Enum.map(fn x -> IO.puts(x) end)
+	IO.puts("Part 2: #{JSON.count(content)}")
 end
