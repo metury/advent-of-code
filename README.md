@@ -7,3 +7,9 @@ Some of my solutions to advent of code.
 
 > [!TIP]
 > You may use `aoc.pl` script for mantaining your advent of code years. See [docs](doc-aoc.md).
+
+## Other links
+
+- [Reddit](https://www.reddit.com/r/adventofcode/)
+- [Bingo](https://aoc-bingo.fly.dev/)
+- [unofficial survey](https://jeroenheijmans.github.io/advent-of-code-surveys/)
