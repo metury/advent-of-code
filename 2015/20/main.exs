@@ -10,8 +10,7 @@ end
 
 if {:ok, content} = File.read("INPUT") do
 	{number, _} = String.trim(content) |> Integer.parse
-	result = Stream.iterate(1, fn x -> x + 1 end)
-	|> Enum.reduce_while(1, fn x, acc -> if acc * x < div(number, 10) do {:cont, acc*x} else {:halt, acc*x} end end)
-	|>  Divisors.sum_all
+	result = Stream.iterate(1, &(&1 + 1))
+	|> Enum.take_while(fn x -> Divisors.sum_all(x) * 10 < number end)
 	|> IO.inspect
 end
