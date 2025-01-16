@@ -11,17 +11,11 @@ defmodule JSON do
 	def compact([a, ":\"red\""| l]) when is_integer(a), do: [":\"red\""] ++ compact([a | l])
 	def compact([a, b| l]) when is_integer(a) and is_integer(b), do: compact([a + b | l])
 	def compact([":\"red\"", ":\"red\""| l]), do: [":\"red\""] ++ compact(l)
+	def compact(["{", a, "}" | l]) when is_integer(a), do: [a] ++ compact(l)
+	def compact(["{","}" | l]), do: compact(l)
+	def compact(["{", ":\"red\"", "}" | l]), do: compact(l)
+	def compact(["{", ":\"red\"", a, "}" | l]) when is_integer(a), do: compact(l)
 	def compact([a | l]), do: [a] ++ compact(l)
-
-	def reduce([]), do: []
-	def reduce(["{", a, "}" | l]) when is_integer(a), do: [a] ++ reduce(l)
-	def reduce([a | l]), do: [a] ++ reduce(l)
-
-	def remove([]), do: []
-	def remove(["{","}" | l]), do: remove(l)
-	def remove(["{", ":\"red\"", "}" | l]), do: remove(l)
-	def remove(["{", ":\"red\"", a, "}" | l]) when is_integer(a), do: remove(l)
-	def remove([a | l]), do: [a] ++ remove(l)
 
 	def compact_reduce(content) do
 		values = Regex.scan(~r/\{|\}|(?:\:"red")|(?:\-{0,1}[0-9]+)/, content)
@@ -31,7 +25,7 @@ defmodule JSON do
 		end end)
 		[result] = Stream.iterate(0, &(&1+1))
 		|> Enum.reduce_while(values, fn _, val ->
-			v = JSON.remove(JSON.reduce(JSON.compact(val)))
+			v = JSON.compact(val)
 			if length(v) > 1 do
 				{:cont, v}
 			else
