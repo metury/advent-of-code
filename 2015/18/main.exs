@@ -1,3 +1,5 @@
+IO.puts("Year 2015 day 18 - Like a GIF For Your Yard")
+
 defmodule GameOfLife do
 
 	@alive "#"
