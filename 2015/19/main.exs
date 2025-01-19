@@ -24,4 +24,14 @@ if {:ok, content} = File.read("INPUT") do
 	|> Enum.map(fn [_, from, to] -> %{:from => from, :to => to} end)
 	[[_, line]] = Regex.scan(~r/\n([a-zA-Z]+)\n/, content)
 	IO.puts("Part 1: #{length Substitute.all_rules(line, rules)}")
+	result = Stream.iterate(1, &(&1 + 1))
+	|> Enum.reduce_while(["e"], fn x, acc ->
+	  list = Enum.map(acc, &(Substitute.all_rules(&1, rules))) |> List.flatten |> Enum.sort |> Enum.dedup |> Enum.filter(&(String.length(&1) > String.length(line)))
+		if Enum.member?(list, line) do
+		  {:halt, x}
+		else
+		  {:cont, list}
+		end
+	  end)
+	  IO.puts("Part 2: #{result}")
 end
