@@ -46,12 +46,15 @@ defmodule RPG do
 		|> Enum.sort(&(&1.cost <= &2.cost))
 	end
 
-	def damages(stats, damage, armor) do
-		{Enum.max(1, stats.damage - armor), Enum.max(1, damage - stats.armor)}
+	def damages(stats, hp, damage, armor) do
+		{hp / Enum.max([1, stats.damage - armor]), stats.health / Enum.max([1, damage - stats.armor])}
 	end
 
 	def simulate_all(hp, damage, armor) do
-		all()
+		RPG.all
+		|> Enum.map(fn x -> {x.cost, RPG.damages(x, hp, damage, armor)} end)
+		|> Enum.filter(fn {_, {boss, my}} -> my > boss end)
+		|> IO.inspect
 	end
 end
 
