@@ -50,11 +50,20 @@ defmodule RPG do
 		{hp / Enum.max([1, stats.damage - armor]), stats.health / Enum.max([1, damage - stats.armor])}
 	end
 
-	def simulate_all(hp, damage, armor) do
-		RPG.all
+	def win(hp, damage, armor) do
+		{result, _} = RPG.all
 		|> Enum.map(fn x -> {x.cost, RPG.damages(x, hp, damage, armor)} end)
-		|> Enum.filter(fn {_, {boss, my}} -> my > boss end)
-		|> IO.inspect
+		|> Enum.filter(fn {_, {boss, my}} -> my >= boss end)
+		|> Enum.at(1)
+		result
+	end
+
+	def defeat(hp, damage, armor) do
+		{result, _} = RPG.all
+		|> Enum.map(fn x -> {x.cost, RPG.damages(x, hp, damage, armor)} end)
+		|> Enum.filter(fn {_, {boss, my}} -> my < boss end)
+		|> Enum.at(-1)
+		result
 	end
 end
 
@@ -65,5 +74,6 @@ if {:ok, content} = File.read("INPUT") do
 	{damage, _} = Integer.parse(damage)
 	[_, armor] = Regex.run(~r/Armor: ([0-9]+)/, content)
 	{armor, _} = Integer.parse(armor)
-	RPG.simulate_all(hp, damage, armor)
+	IO.puts("Part 1: #{RPG.win(hp, damage, armor)}")
+	IO.puts("Part 2: #{RPG.defeat(hp, damage, armor)}")
 end
