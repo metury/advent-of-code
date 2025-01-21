@@ -3,7 +3,7 @@ IO.puts("Year 2015 day 21 - RPG Simulator 20XX")
 
 
 defmodule RPG do
-	def weapons() do
+	def weapons do
 		[%{:name => "Dagger", :cost => 8, :damage => 4, :armor => 0},
 		%{:name => "Shortsword", :cost => 10, :damage => 5, :armor => 0},
 		%{:name => "Warhamer", :cost => 25, :damage => 6, :armor => 0},
@@ -28,7 +28,7 @@ defmodule RPG do
 		%{:name => "Defense +3", :cost => 80, :damage => 0, :armor => 3}]
 	end
 
-	def stats(), do: %{:cost => 0, :damage => 0, :armor => 0, :health => 100}
+	def stats, do: %{:cost => 0, :damage => 0, :armor => 0, :health => 100}
 
 	def add_gear(stats, %{:cost => cost, :damage => damage, :armor => armor}) do
 		%{:cost => stats.cost + cost, :damage => stats.damage + damage, :armor => stats.armor + armor, :health => stats.health}
@@ -68,12 +68,9 @@ defmodule RPG do
 end
 
 if {:ok, content} = File.read("INPUT") do
-	[_, hp] = Regex.run(~r/Hit Points: ([0-9]+)/, content)
-	{hp, _} = Integer.parse(hp)
-	[_, damage] = Regex.run(~r/Damage: ([0-9]+)/, content)
-	{damage, _} = Integer.parse(damage)
-	[_, armor] = Regex.run(~r/Armor: ([0-9]+)/, content)
-	{armor, _} = Integer.parse(armor)
+	{hp, _} = Regex.run(~r/Hit Points: ([0-9]+)/, content) |> Enum.at(1) |> Integer.parse
+	{damage, _} = Regex.run(~r/Damage: ([0-9]+)/, content) |> Enum.at(1) |> Integer.parse
+	{armor, _} = Regex.run(~r/Armor: ([0-9]+)/, content) |> Enum.at(1) |> Integer.parse
 	IO.puts("Part 1: #{RPG.win(hp, damage, armor)}")
 	IO.puts("Part 2: #{RPG.defeat(hp, damage, armor)}")
 end
