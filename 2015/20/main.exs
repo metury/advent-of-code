@@ -1,5 +1,14 @@
 IO.puts("Year 2015 day 20 - Infinite Elves and Infinite Houses")
 
+defmodule Math do
+	def gcd(a, 0), do: a
+	def gcd(0, b), do: b
+	def gcd(a, b), do: gcd(b, rem(a,b))
+
+	def lcm(0, 0), do: 0
+	def lcm(a, b), do: div((a*b), gcd(a,b))
+end
+
 defmodule Divisors do
 	def sum_all(number) do
 		Enum.map(1..number, fn x -> if rem(number, x) == 0 do x end end)
