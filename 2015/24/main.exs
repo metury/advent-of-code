@@ -28,8 +28,7 @@ defmodule Split do
 		singletons
 		|> Enum.filter(fn a -> length(a) <= length end)
 		|> Enum.map(&(Enum.product(&1)))
-		|> Enum.sort(fn a, b -> a <= b end)
-		|> Enum.at(0)
+		|> Enum.min
 	end
 end
 
