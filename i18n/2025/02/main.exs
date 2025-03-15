@@ -1,4 +1,4 @@
-IO.puts("Year 2025 day 02 - Length limits on messaging platforms")
+IO.puts("Year 2025 puzzle 02 - Detecting gravitational waves")
 
 if {:ok, content} = File.read("INPUT") do
 	Regex.scan(~r/([0-9]{4})\-([0-9]{2})\-([0-9]{2})T([0-9]{2}):([0-9]{2}):[0-9]{2}((?:\+|\-)[0-9]{2}):([0-9]{2})/, content)

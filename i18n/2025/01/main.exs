@@ -1,4 +1,4 @@
-IO.puts("Year 2025 day 01 - Length limits on messaging platforms")
+IO.puts("Year 2025 puzzle 01 - Length limits on messaging platforms")
 
 if {:ok, content} = File.read("INPUT") do
 	String.trim(content)
