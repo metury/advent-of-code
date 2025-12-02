@@ -24,13 +24,13 @@ defmodule Ranges do
   end
   def through_range(x, y) do
     x..y
-    |> Enum.filter(fn x -> x >= 10 end)
-    |> Enum.reduce(0, fn n, acc -> if Ranges.halves(n) do acc + n else acc end end)
+    |> Enum.filter(fn x -> x >= 10 and Ranges.halves(x) end)
+    |> Enum.sum
   end
   def silly_range(x,y) do
     x..y
-    |> Enum.filter(fn x -> x >= 10 end)
-    |> Enum.reduce(0, fn n, acc -> if Ranges.repeated(n) do acc + n else acc end end)
+    |> Enum.filter(fn x -> x >= 10 and Ranges.repeated(x) end)
+    |> Enum.sum
   end
 end
 
@@ -38,7 +38,7 @@ IO.puts("Year 2025 day 2 - Gift Shop")
 
 if {:ok, content} = File.read("INPUT") do
 	[first, second] = String.trim(content)
-	|> String.split(",")
+        |> String.split(",")
   |> Enum.filter(fn x -> String.length(x) > 0 end)
   |> Enum.map(fn x -> String.split(x, "-") |> Enum.map(fn y -> Integer.parse(y) end) end)
   |> Enum.map(fn [{x, _}, {y, _}] -> [Ranges.through_range(x,y), Ranges.silly_range(x,y)] end)
