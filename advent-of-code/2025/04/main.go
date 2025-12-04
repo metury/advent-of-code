@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"time"
 	"strings"
+	"time"
 )
 
 const (
@@ -34,14 +34,14 @@ func readFile(filePath string) [][]rune {
 
 func isForkliftAccessible(plan *[][]rune, x, y int) bool {
 	neighbours := [][2]int{
-		{x-1,y},
-		{x-1,y-1},
-		{x-1,y+1},
-		{x,y-1},
-		{x,y+1},
-		{x+1,y-1},
-		{x+1,y},
-		{x+1,y+1},
+		{x - 1, y},
+		{x - 1, y - 1},
+		{x - 1, y + 1},
+		{x, y - 1},
+		{x, y + 1},
+		{x + 1, y - 1},
+		{x + 1, y},
+		{x + 1, y + 1},
 	}
 	counter := 0
 	for _, neighbour := range neighbours {
