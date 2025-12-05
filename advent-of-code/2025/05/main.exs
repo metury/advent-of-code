@@ -1,0 +1,50 @@
+IO.puts("Year 2025 day 5 - Cafeteria")
+
+defmodule Interval do
+  def single_check(number, {from, to}) do
+    number >= from and number <= to
+  end
+  def all_check(number, intervals) do
+    intervals
+    |> Enum.reduce(false, fn interval, acc -> acc or single_check(number, interval) end)
+  end
+  def count(intervals) do
+    intervals
+    |> Enum.map(fn {from, to} -> to - from + 1 end)
+    |> Enum.sum
+  end
+  def overlap({a,b}, {c,d}) do
+    cond do
+      (b >= c and b <= d) or (a >= c and a <= d) ->
+        {min(a,c), max(b,d)}
+      (c >= a and c <= b) or (d >= a and d <= b) ->
+        {min(a,c), max(b,d)}
+      true -> 
+        {c,d}
+    end
+  end
+  def reduce(intervals, interval) do
+    intervals
+    |> Enum.map(fn x -> overlap(interval, x) end)
+    |> Enum.uniq
+  end
+  def reduce_all(intervals) do
+    new_intervals = intervals
+    |> Enum.reduce(intervals, fn x, acc -> Interval.reduce(acc, x) end)
+    if intervals != new_intervals do reduce_all(new_intervals) else new_intervals end
+  end
+end
+
+if {:ok, content} = File.read("INPUT") do
+  ranges = Regex.scan(~r/([0-9]+)\-([0-9]+)/, content)
+  |> Enum.map(fn [_, from, to] -> {Integer.parse(from), Integer.parse(to)} end)
+  |> Enum.map(fn {{from, _}, {to, _}} -> {from,to} end)
+
+  first = Regex.scan(~r/^([0-9]+)$/m, content)
+  |> Enum.map(fn [_, req] -> if {number, _} = Integer.parse(req) do number else -1 end end)
+  |> Enum.filter(fn x -> Interval.all_check(x, ranges) end)
+  |> Enum.count
+
+	IO.puts("Part 1: #{first}")
+	IO.puts("Part 2: #{Interval.count(Interval.reduce_all(ranges))}")
+end
