@@ -76,9 +76,11 @@ func connect_cylces(vertices []Vertex, edges []Edge, upper_bound int) (map[Verte
 		ca, oka := cycles[a]
 		cb, okb := cycles[b]
 		if oka && okb {
-			for key, val := range cycles {
-				if val == cb {
-					cycles[key] = ca
+			if ca != cb {
+				for key, val := range cycles {
+					if val == cb {
+						cycles[key] = ca
+					}
 				}
 			}
 		} else if oka {
