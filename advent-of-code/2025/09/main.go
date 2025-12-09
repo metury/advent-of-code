@@ -20,20 +20,59 @@ func printResult(dur time.Duration, part, result int) {
 	fmt.Println("Part " + fmt.Sprint(part) + " [" + Blue + fmt.Sprint(dur) + Reset + "]: " + Yellow + fmt.Sprint(result) + Reset)
 }
 
-func readFile(filePath string) [][2]int {
+type Point struct {
+	x int
+	y int
+}
+
+type Line struct {
+	from Point
+	to   Point
+}
+
+func inside_interval(interval [2]int, x int, strict bool) bool {
+	if strict {
+		return (interval[0] < x && x < interval[1]) || (interval[1] < x && x < interval[0])
+	}
+	return (interval[0] <= x && x <= interval[1]) || (interval[1] <= x && x <= interval[0])
+}
+
+func lines_cross(a, b Line, strict bool) bool {
+	if a.from == b.from || a.from == b.to || a.to == b.from || a.to == b.to {
+		return false
+	}
+	if a.from.x == a.to.x {
+		if b.from.x == b.to.x {
+			return false
+		}
+		return inside_interval([2]int{b.from.x, b.to.x}, a.from.x, strict) && inside_interval([2]int{a.from.y, a.to.y}, b.from.y, strict)
+	} else {
+		if b.from.y == b.to.y {
+			return false
+		}
+		return inside_interval([2]int{b.from.y, b.to.y}, a.from.y, strict) && inside_interval([2]int{a.from.x, a.to.x}, b.from.x, strict)
+	}
+}
+
+func readFile(filePath string) ([]Point, []Line) {
 	content, err := os.ReadFile(filePath)
 	if err != nil {
 		log.Fatal(err)
 	}
-	red_points := [][2]int{}
+	points := []Point{}
+	lines := []Line{}
 	r := regexp.MustCompile("([0-9]+),([0-9]+)")
 	matches := r.FindAllStringSubmatch(string(content), -1)
-	for _, line := range matches {
-		x, _ := strconv.Atoi(line[1])
-		y, _ := strconv.Atoi(line[2])
-		red_points = append(red_points, [2]int{x,y})
+	for _, match := range matches {
+		x, _ := strconv.Atoi(match[1])
+		y, _ := strconv.Atoi(match[2])
+		points = append(points, Point{x: x,y: y})
 	}
-	return red_points
+	for i := 0; i < len(points) - 1; i++ {
+		lines = append(lines, Line{from: points[i], to: points[i+1]})
+	}
+	lines = append(lines, Line{from: points[0], to: points[len(points)-1]})
+	return points, lines
 }
 
 func abs(val int) int {
@@ -43,8 +82,8 @@ func abs(val int) int {
 	return val
 }
 
-func area(x, y [2]int) int {
-	return (1 + abs(x[0] - y[0])) * (1 + abs(x[1] - y[1]))
+func area(a, b Point) int {
+	return (1 + abs(a.x - b.x)) * (1 + abs(a.y - b.y))
 }
 
 func sign(x int) int {
@@ -56,70 +95,60 @@ func sign(x int) int {
 	return 0
 }
 
-func direction(x, y [2]int) [2]int {
-	return [2]int{sign(y[0] - x[0]), sign(y[1] - x[1])}
-}
-
-func match(dir1, dir2 [2]int) bool {
-	if dir1 == dir2 {
-		return true
-	}
-	if dir1[0] == dir2[0] && dir2[1] == 0 {
-		return true
-	}
-	return dir1[1] == dir2[1] && dir2[0] == 0
-}
-
-func interval_strict(a [2]int, x int) bool {
-	if a[0] <= x && x <= a[1] {
-		return true
-	}
-	return a[0] >= x && x >= a[1]
-}
-
-func interval_overlap(a, b [2]int) bool {
-	return interval_strict(a, b[0]) || interval_strict(a, b[1]) || interval_strict(b, a[0]) || interval_strict(b, a[1])
-}
-
-func traverse(i, j int, points [][2]int) bool {
-	res := true
-	x := points[i]
-	y := points[j]
-	for k := i + 1; k < len(points) - 1; k++ {
-		if points[k + 1] == points[j] {
-			break
-		}
-		cand1 := points[k]
-		cand2 := points[k+1]
-		if cand1[0] == cand2[0] {
-			res = res && (!interval_strict([2]int{x[0], y[0]}, cand1[0]) || !interval_overlap([2]int{x[1], y[1]}, [2]int{cand1[1], cand2[1]}))
-		} else {
-			res = res && (!interval_strict([2]int{x[1], y[1]}, cand1[1]) || !interval_overlap([2]int{x[0], y[0]}, [2]int{cand1[0], cand2[0]}))
+func collision(line Line, edges []Line) bool {
+	for i, e := range edges {
+		for j, f := range edges {
+			if j <= i {
+				continue
+			}
+			if lines_cross(line, e, false) && lines_cross(line, f, false){
+				return true
+			}
 		}
 	}
-	for k := j + 1; k < len(points) - 1; k++ {
-		if points[k + 1] == points[i] {
-			break
-		}
-		cand1 := points[k]
-		cand2 := points[k+1]
-		if cand1[0] == cand2[0] {
-			res = res && (!interval_strict([2]int{x[0], y[0]}, cand1[0]) || !interval_overlap([2]int{x[1], y[1]}, [2]int{cand1[1], cand2[1]}))
-		} else {
-			res = res && (!interval_strict([2]int{x[1], y[1]}, cand1[1]) || !interval_overlap([2]int{x[0], y[0]}, [2]int{cand1[0], cand2[0]}))
-		}
-	}
-	return res
+	return false
 }
 
+func candidate(a,b Point, lines []Line) bool {
+	edges := []Line{
+		Line{from: a, to: Point{a.x, b.y}},
+		Line{from: a, to: Point{b.x, a.y}},
+		Line{from: b, to: Point{a.x, b.y}},
+		Line{from: b, to: Point{b.x, a.y}},
+	}
+	for _, line := range lines {
+		for _, edge := range edges {
+			if lines_cross(line, edge, false) {
+					return false
+			}
+		}
+	}
+	return true
+}
+
+func is_inside(point Point, lines []Line) bool {
+	counter := 0
+	line := Line{from: Point{x: 0, y: point.y}, to: point}
+	for _, l := range lines {
+		if lines_cross(l, line, false) {
+			counter += 1
+		}
+	}
+	fmt.Println(point, counter)
+	return counter % 2 == 1
+}
+
+func mid_point(a, b Point) Point {
+	return Point{x: (a.x+b.x) / 2,y: (a.y+b.y) / 2}
+}
 
 func partOne() {
 	result := 0
 	start := time.Now()
-	red_points := readFile("INPUT")
-	for i, point := range red_points {
-		for j := i+1; j < len(red_points); j++ {
-			tmp := area(point, red_points[j])
+	points, _ := readFile("INPUT")
+	for i, point := range points {
+		for j := i+1; j < len(points); j++ {
+			tmp := area(point, points[j])
 			if tmp > result {
 				result = tmp
 			}
@@ -132,14 +161,16 @@ func partOne() {
 func partTwo() {
 	result := 0
 	start := time.Now()
-	red_points := readFile("INPUT")
-	red_points = append(red_points, red_points[:]...)
-	for i, point := range red_points {
-		for j := i+1; j < len(red_points) / 2; j++ {
-			tmp := area(point, red_points[j])
-			if tmp > result && traverse(i, j, red_points) {
-				// Just a candidate.
-				result = tmp
+	points, lines := readFile("TEST")
+	for i, point := range points {
+		for j := i+1; j < len(points); j++ {
+			tmp := area(point, points[j])
+			fmt.Println("testing", point, points[j])
+			if tmp > result && is_inside(mid_point(point, points[j]), lines) {
+				fmt.Println("candidate", point, points[j])
+				if candidate(point, points[j], lines) {
+					result = tmp
+				}
 			}
 		}
 	}
