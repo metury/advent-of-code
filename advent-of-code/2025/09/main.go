@@ -70,35 +70,48 @@ func match(dir1, dir2 [2]int) bool {
 	return dir1[1] == dir2[1] && dir2[0] == 0
 }
 
-func interval(a [2]int, x int) bool {
-	if a[0] < x && x < a[1] {
+func interval_strict(a [2]int, x int) bool {
+	if a[0] <= x && x <= a[1] {
 		return true
 	}
-	return a[0] > x && x > a[1]
+	return a[0] >= x && x >= a[1]
 }
 
-func inside(a,b, x [2]int) bool {
-	return interval([2]int{a[0], b[0]}, x[0]) && interval([2]int{a[1], b[1]}, x[1])
+func interval_overlap(a, b [2]int) bool {
+	return interval_strict(a, b[0]) || interval_strict(a, b[1]) || interval_strict(b, a[0]) || interval_strict(b, a[1])
 }
 
-func convex(x, y [2]int, points [][2]int) bool {
-	d := direction(x, y)
-	d1 := [2]int{d[1], -d[0]}
-	d2 := [2]int{-d1[0], -d1[1]}
-	o1 := false
-	o2 := false
-	for _, point := range points {
-		if point == x || point == y {
-			continue
+func traverse(i, j int, points [][2]int) bool {
+	res := true
+	x := points[i]
+	y := points[j]
+	for k := i + 1; k < len(points) - 1; k++ {
+		if points[k + 1] == points[j] {
+			break
 		}
-		o1 = o1 || (match(d1, direction(x, point)) && match(d1, direction(y, point)))
-		o2 = o2 || (match(d2, direction(x, point)) && match(d2, direction(y, point)))
-		if inside(x,y, point) {
-			return false
+		cand1 := points[k]
+		cand2 := points[k+1]
+		if cand1[0] == cand2[0] {
+			res = res && (!interval_strict([2]int{x[0], y[0]}, cand1[0]) || !interval_overlap([2]int{x[1], y[1]}, [2]int{cand1[1], cand2[1]}))
+		} else {
+			res = res && (!interval_strict([2]int{x[1], y[1]}, cand1[1]) || !interval_overlap([2]int{x[0], y[0]}, [2]int{cand1[0], cand2[0]}))
 		}
 	}
-	return o1 && o2
+	for k := j + 1; k < len(points) - 1; k++ {
+		if points[k + 1] == points[i] {
+			break
+		}
+		cand1 := points[k]
+		cand2 := points[k+1]
+		if cand1[0] == cand2[0] {
+			res = res && (!interval_strict([2]int{x[0], y[0]}, cand1[0]) || !interval_overlap([2]int{x[1], y[1]}, [2]int{cand1[1], cand2[1]}))
+		} else {
+			res = res && (!interval_strict([2]int{x[1], y[1]}, cand1[1]) || !interval_overlap([2]int{x[0], y[0]}, [2]int{cand1[0], cand2[0]}))
+		}
+	}
+	return res
 }
+
 
 func partOne() {
 	result := 0
@@ -120,11 +133,12 @@ func partTwo() {
 	result := 0
 	start := time.Now()
 	red_points := readFile("INPUT")
-	red_points = append(red_points, red_points[0], red_points[1])
+	red_points = append(red_points, red_points[:]...)
 	for i, point := range red_points {
-		for j := i+1; j < len(red_points); j++ {
+		for j := i+1; j < len(red_points) / 2; j++ {
 			tmp := area(point, red_points[j])
-			if convex(point, red_points[j], red_points) && tmp > result {
+			if tmp > result && traverse(i, j, red_points) {
+				// Just a candidate.
 				result = tmp
 			}
 		}
