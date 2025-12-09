@@ -30,7 +30,7 @@ type Line struct {
 	to   Point
 }
 
-func (l* Line) contains(point Point) bool {
+func (l *Line) contains(point Point) bool {
 	if l.from.x == l.to.x {
 		if point.x == l.from.x {
 			return (l.from.y <= point.y && point.y <= l.to.y) || (l.to.y <= point.y && point.y <= l.from.y)
@@ -43,7 +43,7 @@ func (l* Line) contains(point Point) bool {
 	return false
 }
 
-func (l* Line) cross(other Line) bool {
+func (l *Line) cross(other Line) bool {
 	if l.from.x == l.to.x {
 		if other.from.y == other.to.y {
 			p := Point{x: l.from.x, y: other.from.y}
@@ -70,9 +70,9 @@ func readFile(filePath string) ([]Point, []Line) {
 	for _, match := range matches {
 		x, _ := strconv.Atoi(match[1])
 		y, _ := strconv.Atoi(match[2])
-		points = append(points, Point{x: x,y: y})
+		points = append(points, Point{x: x, y: y})
 	}
-	for i := 0; i < len(points) - 1; i++ {
+	for i := 0; i < len(points)-1; i++ {
 		lines = append(lines, Line{from: points[i], to: points[i+1]})
 	}
 	lines = append(lines, Line{from: points[0], to: points[len(points)-1]})
@@ -87,7 +87,7 @@ func abs(val int) int {
 }
 
 func area(a, b Point) int {
-	return (1 + abs(a.x - b.x)) * (1 + abs(a.y - b.y))
+	return (1 + abs(a.x-b.x)) * (1 + abs(a.y-b.y))
 }
 
 func inside_rectangle(a, b, p Point) bool {
@@ -97,7 +97,7 @@ func inside_rectangle(a, b, p Point) bool {
 	return false
 }
 
-func rectangle(a,b Point, lines []Line) bool {
+func rectangle(a, b Point, lines []Line) bool {
 	edges := []Line{
 		Line{from: a, to: Point{a.x, b.y}},
 		Line{from: a, to: Point{b.x, a.y}},
@@ -123,7 +123,7 @@ func rectangle(a,b Point, lines []Line) bool {
 		for _, e := range edges {
 			if e.cross(line) && a != line.from && a != line.to && b != line.from && b != line.to {
 				counter += 1
-				if inside_rectangle(a,b,line.from) || inside_rectangle(a,b,line.to) {
+				if inside_rectangle(a, b, line.from) || inside_rectangle(a, b, line.to) {
 					return false
 				}
 			}
@@ -132,7 +132,7 @@ func rectangle(a,b Point, lines []Line) bool {
 			return false
 		}
 	}
-	return inside_body(mid_point(a,b), lines)
+	return inside_body(mid_point(a, b), lines)
 }
 
 func inside_body(point Point, lines []Line) bool {
@@ -146,11 +146,11 @@ func inside_body(point Point, lines []Line) bool {
 			counter += 1
 		}
 	}
-	return counter % 2 == 1
+	return counter%2 == 1
 }
 
 func mid_point(a, b Point) Point {
-	return Point{x: (a.x+b.x) / 2,y: (a.y+b.y) / 2}
+	return Point{x: (a.x + b.x) / 2, y: (a.y + b.y) / 2}
 }
 
 func partOne() {
@@ -158,7 +158,7 @@ func partOne() {
 	start := time.Now()
 	points, _ := readFile("INPUT")
 	for i, point := range points {
-		for j := i+1; j < len(points); j++ {
+		for j := i + 1; j < len(points); j++ {
 			tmp := area(point, points[j])
 			if tmp > result {
 				result = tmp
