@@ -6,7 +6,6 @@ import (
 	"os"
 	"strings"
 	"strconv"
-	"slices"
 	"time"
 )
 
@@ -21,8 +20,41 @@ func printResult(dur time.Duration, part, result int) {
 	fmt.Println("Part " + fmt.Sprint(part) + " [" + Blue + fmt.Sprint(dur) + Reset + "]: " + Yellow + fmt.Sprint(result) + Reset)
 }
 
+
+func AppendFile(data, filename string) {
+	f, err := os.OpenFile(filename, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer f.Close()
+	if _, err := f.WriteString(data); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func WriteToFile(data, filename string) {
+	f, err := os.OpenFile(filename, os.O_CREATE|os.O_WRONLY, 0644)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer f.Close()
+	if _, err := f.WriteString(data); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func (b* Button) at_most(joltage []int) int {
+	my_min := 1_000_000
+	for _, i := range b.indices {
+		if joltage[i] < my_min {
+			my_min = joltage[i]
+		}
+	}
+	return my_min
+}
+
 type Button struct {
-	indeces []int
+	indices []int
 }
 
 func (b* Button) press(lights []bool) []bool {
@@ -30,10 +62,21 @@ func (b* Button) press(lights []bool) []bool {
 	for i := range new_lights {
 		new_lights[i] = lights[i]
 	}
-	for _, i := range b.indeces {
+	for _, i := range b.indices {
 		new_lights[i] = !lights[i]
 	}
 	return new_lights
+}
+
+func (b* Button) remove(joltage []int, multi int) []int {
+	new_joltage := make([]int, len(joltage))
+	for i := range joltage {
+		new_joltage[i] = joltage[i]
+	}
+	for _, i := range b.indices {
+		new_joltage[i] -= multi
+	}
+	return new_joltage
 }
 
 type Machine struct {
@@ -83,7 +126,7 @@ func readFile(filePath string) []Machine {
 			for _, number := range numbers {
 				if len(number) > 0 {
 					n, _ := strconv.Atoi(number)
-					m.buttons[i - 1].indeces = append(m.buttons[i - 1].indeces, n)
+					m.buttons[i - 1].indices = append(m.buttons[i - 1].indices, n)
 				}
 			}
 		}
@@ -135,6 +178,47 @@ func find_shortest_path(machine Machine) int {
 	return reached[light_as_string(machine.lights)]
 }
 
+func get_str(button_id int, current []int) string {
+	return fmt.Sprint(current,button_id)
+}
+
+func solve_equations(machine Machine, id int) int {
+	file := fmt.Sprintf("tmp/lp-%d.lp",id)
+	WriteToFile("", file)
+	matrix := [][]bool{}
+	AppendFile("Minimize\n", file)
+	AppendFile("	obj: ", file)
+	for j := range machine.buttons {
+		AppendFile(fmt.Sprintf("a%d + ", j), file)
+	}
+	AppendFile("0\n", file)
+	AppendFile("Subject To\n", file)
+	for i, joltage := range machine.joltage {
+		row := make([]bool, len(machine.buttons))
+		AppendFile(fmt.Sprintf("	e%d: ", i), file)
+		for j, button := range machine.buttons {
+			for _, k := range button.indices {
+				if k == i {
+					row[j] = true
+					AppendFile(fmt.Sprintf("a%d + ", j), file)
+				}
+			}
+		}
+		AppendFile(fmt.Sprintf("0 = %d\n", joltage), file)
+		matrix = append(matrix, row)
+	}
+	AppendFile("Bounds\n", file)
+	for j := range machine.buttons {
+		AppendFile(fmt.Sprintf("0 <= a%d <= 500\n", j), file)
+	}
+	AppendFile("General\n", file)
+	for j := range machine.buttons {
+		AppendFile(fmt.Sprintf("a%d\n", j), file)
+	}
+	AppendFile("End\n", file)
+	return 0
+}
+
 func partOne() {
 	result := 0
 	start := time.Now()
@@ -150,9 +234,8 @@ func partTwo() {
 	result := 0
 	start := time.Now()
 	machines := readFile("INPUT")
-	for _, m := range machines {
-		result += find_shortest_path_joltage(m)
-		fmt.Println(result)
+	for i, m := range machines {
+		result += solve_equations(m, i)
 	}
 	end := time.Now()
 	printResult(end.Sub(start), 2, result)
