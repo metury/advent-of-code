@@ -3,57 +3,111 @@
 import highspy
 import numpy as np
 
-def solve_lp_example():
+class Button:
+    def __init__(self, bracketed):
+        self.indices = [int(x) for x in bracketed[1:-1].split(",")]
+    def press(self, lights):
+        new_lights = [c for c in lights]
+        for i in self.indices:
+            new_lights[i] = not lights[i]
+        return new_lights
+
+class Machine:
+    def __init__(self, line):
+        parts = line.split(" ")
+        self.lights = [c for c in parts[0][1:-1]]
+        for i in range(len(self.lights)):
+            if self.lights[i] == '.':
+                self.lights[i] = False
+            else:
+                self.lights[i] = True
+        self.buttons = list()
+        for i in range(1, len(parts) - 1):
+            self.buttons.append(Button(parts[i]))
+        self.joltage = [int(c) for c in parts[-1][1:-2].split(",")]
+    def matches(self, lights):
+        for i in range(len(lights)):
+            if lights[i] != self.lights[i]:
+                return False
+        return True
+
+def solve_lp(machine):
     h = highspy.Highs()
     inf = highspy.kHighsInf
-    col_x = 0 # Index for x
-    h.addVar(0.0, inf) 
-    col_y = 1 # Index for y
-    h.addVar(0.0, inf)
-    h.changeObjectiveSense(highspy.ObjSense.kMaximize)
-    h.changeColCost(col_x, 3.0)
-    h.changeColCost(col_y, 4.0)
-    h.addRow(
-        -inf, 14.0,                            # Lower and Upper bounds of the row
-        2,                                     # Number of non-zero elements
-        np.array([col_x, col_y], dtype=np.int32),   # Indices of variables
-        np.array([1.0, 2.0], dtype=np.double)       # Coefficients (1x + 2y)
-    )
-    h.addRow(
-        -inf, 0.0,
-        2,
-        np.array([col_x, col_y], dtype=np.int32),
-        np.array([3.0, -1.0], dtype=np.double)
-    )
-    h.addRow(
-        -inf, 2.0,
-        2,
-        np.array([col_x, col_y], dtype=np.int32),
-        np.array([1.0, -1.0], dtype=np.double)
-    )
+    h.setOptionValue("output_flag", False)
+    for b in machine.buttons:
+        h.addVar(0.0, inf)
+    buttons = [x for x in range(0,len(machine.buttons))]
+    for x in buttons:
+        h.changeColCost(x, 1)
+        h.changeColIntegrality(x, highspy.HighsVarType.kInteger)
+    for j in range(len(machine.joltage)):
+        array = list()
+        counter = 0
+        i = 0
+        for b in machine.buttons:
+            if j in b.indices:
+                array.append(i)
+                counter += 1
+            i += 1
+        h.addRow(
+            machine.joltage[j],
+            machine.joltage[j],
+            counter,
+            np.array(array, dtype=np.int32),
+            np.array([1 for _ in array], dtype=np.int32)
+        )
     h.run()
-    model_status = h.getModelStatus()
-    info = h.getInfo()
-    solution = h.getSolution()
-    print(f"Model Status: {h.modelStatusToString(model_status)}")
-    print(f"Objective Value: {info.objective_function_value}")
-    print(f"Solution:")
-    print(f"  x = {solution.col_value[col_x]}")
-    print(f"  y = {solution.col_value[col_y]}")
+    return h.getInfo().objective_function_value
 
 def read_file(file):
+    machines = list()
     with open(file, 'r') as f:
         for line in f:
-            print(line)
+            if len(line) > 0:
+                machines.append(Machine(line))
+    return machines
+
+def lights_str(lights):
+    chars = list()
+    for c in lights:
+        if c:
+            chars.append("#")
+        else:
+            chars.append(".")
+    return ''.join(chars)
+
+def find_shortest_path(machine):
+    start = [False for _ in machine.lights]
+    reached = dict()
+    reached[lights_str(start)] = 0
+    queue = [start]
+    while len(queue) > 0:
+        top = queue.pop(0)
+        if machine.matches(top):
+            return reached[lights_str(top)]
+        for b in machine.buttons:
+            next = b.press(top)
+            if not lights_str(next) in reached:
+                queue.append(next)
+                reached[lights_str(next)] = reached[lights_str(top)] + 1
+
 
 def part1():
-    print(f"Part 1: {0}")
+    machines = read_file("INPUT")
+    result = 0
+    for machine in machines:
+        result += find_shortest_path(machine)
+    print(f"Part 1: {result}")
 
 def part2():
-    print(f"Part 2: {0}")
+    machines = read_file("INPUT")
+    result = 0
+    for machine in machines:
+        result += solve_lp(machine)
+    print(f"Part 2: {int(result)}")
 
 if __name__ == "__main__":
     print("Year 2025 day 10 - Factory")
-    solve_lp_example()
     part1()
     part2()
