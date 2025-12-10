@@ -182,7 +182,7 @@ func get_str(button_id int, current []int) string {
 	return fmt.Sprint(current,button_id)
 }
 
-func solve_equations(machine Machine, id int) int {
+func write_equations(machine Machine, id int) int {
 	file := fmt.Sprintf("tmp/lp-%d.lp",id)
 	WriteToFile("", file)
 	matrix := [][]bool{}
@@ -219,6 +219,10 @@ func solve_equations(machine Machine, id int) int {
 	return 0
 }
 
+func str(joltage []int) string {
+	return fmt.Sprint(joltage)
+}
+
 func partOne() {
 	result := 0
 	start := time.Now()
@@ -235,7 +239,7 @@ func partTwo() {
 	start := time.Now()
 	machines := readFile("INPUT")
 	for i, m := range machines {
-		result += solve_equations(m, i)
+		result += write_equations(m, i)
 	}
 	end := time.Now()
 	printResult(end.Sub(start), 2, result)
