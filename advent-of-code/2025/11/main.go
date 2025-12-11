@@ -20,7 +20,7 @@ func printResult(dur time.Duration, part int, result uint64) {
 }
 
 type Device struct {
-	name string
+	name    string
 	outputs []string
 }
 
@@ -31,8 +31,8 @@ func parse_device(input string) Device {
 }
 
 type Path struct {
-	must_contain []string
-	path_counter []uint64
+	must_contain          []string
+	path_counter          []uint64
 	resolved_dependencies int
 }
 
@@ -40,7 +40,7 @@ func new_path(contains []string) Path {
 	return Path{must_contain: contains, path_counter: make([]uint64, 4), resolved_dependencies: 0}
 }
 
-func (p* Path) update(next string) {
+func (p *Path) update(next string) {
 	for i, c := range p.must_contain {
 		if c == next {
 			p.path_counter[i+1] += p.path_counter[0]
@@ -52,7 +52,7 @@ func (p* Path) update(next string) {
 	}
 }
 
-func (p* Path) add(other Path) {
+func (p *Path) add(other Path) {
 	p.resolved_dependencies += 1
 	for i := range p.path_counter {
 		p.path_counter[i] += other.path_counter[i]
@@ -84,10 +84,10 @@ func dependencies(devices map[string]Device, start string) map[string]int {
 		top := queue[0]
 		queue = queue[1:]
 		for _, out := range devices[top].outputs {
-			_, ok := found[[2]string{top,out}]
+			_, ok := found[[2]string{top, out}]
 			if !ok {
 				counter[out] += 1
-				found[[2]string{top,out}] = true
+				found[[2]string{top, out}] = true
 				queue = append(queue, out)
 			}
 		}
