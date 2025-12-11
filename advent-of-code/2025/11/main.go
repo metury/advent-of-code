@@ -6,8 +6,6 @@ import (
 	"os"
 	"strings"
 	"time"
-	"math/big"
-	"slices"
 )
 
 const (
@@ -17,8 +15,8 @@ const (
 	Reset  = "\033[0m"
 )
 
-func printResult(dur time.Duration, part int, result big.Int) {
-	fmt.Println("Part " + fmt.Sprint(part) + " [" + Blue + fmt.Sprint(dur) + Reset + "]: " + Yellow + fmt.Sprint(&result) + Reset)
+func printResult(dur time.Duration, part int, result uint64) {
+	fmt.Println("Part " + fmt.Sprint(part) + " [" + Blue + fmt.Sprint(dur) + Reset + "]: " + Yellow + fmt.Sprint(result) + Reset)
 }
 
 type Device struct {
@@ -26,24 +24,30 @@ type Device struct {
 	outputs []string
 }
 
+func parse_device(input string) Device {
+	parts := strings.Split(input, ":")
+	outputs := strings.Split(parts[1][1:], " ")
+	return Device{name: parts[0], outputs: outputs}
+}
+
 type Path struct {
 	must_contain []string
-	path_counter []big.Int
+	path_counter []uint64
 	resolved_dependencies int
 }
 
 func new_path(contains []string) Path {
-	return Path{must_contain: contains, path_counter: make([]big.Int, 4), resolved_dependencies: 0}
+	return Path{must_contain: contains, path_counter: make([]uint64, 4), resolved_dependencies: 0}
 }
 
 func (p* Path) update(next string) {
 	for i, c := range p.must_contain {
 		if c == next {
-			p.path_counter[i+1].Add(&p.path_counter[i+1], &p.path_counter[0])
-			p.path_counter[0] = *big.NewInt(0)
+			p.path_counter[i+1] += p.path_counter[0]
+			p.path_counter[0] = 0
 			j := (i + 1) % 2
-			p.path_counter[3].Add(&p.path_counter[j+1], &p.path_counter[3])
-			p.path_counter[j+1] = *big.NewInt(0)
+			p.path_counter[3] += p.path_counter[j+1]
+			p.path_counter[j+1] = 0
 		}
 	}
 }
@@ -51,14 +55,8 @@ func (p* Path) update(next string) {
 func (p* Path) add(other Path) {
 	p.resolved_dependencies += 1
 	for i := range p.path_counter {
-		p.path_counter[i].Add(&p.path_counter[i], &other.path_counter[i])
+		p.path_counter[i] += other.path_counter[i]
 	}
-}
-
-func parse_device(input string) Device {
-	parts := strings.Split(input, ":")
-	outputs := strings.Split(parts[1][1:], " ")
-	return Device{name: parts[0], outputs: outputs}
 }
 
 func readFile(filePath string) map[string]Device {
@@ -75,16 +73,6 @@ func readFile(filePath string) map[string]Device {
 		}
 	}
 	return devices
-}
-
-func insert(array []string, element string) []string {
-	for i, e := range array {
-		if e == element {
-			array = slices.Delete(array, i, i+1)
-			break
-		}
-	}
-	return append(array, element)
 }
 
 func dependencies(devices map[string]Device, start string) map[string]int {
@@ -107,10 +95,10 @@ func dependencies(devices map[string]Device, start string) map[string]int {
 	return counter
 }
 
-func all_paths(devices map[string]Device, dependencies map[string]int, start string, end string, crucial []string) big.Int {
+func all_paths(devices map[string]Device, dependencies map[string]int, start string, end string, crucial []string) uint64 {
 	counter := make(map[string]Path)
 	counter[start] = new_path(crucial)
-	counter[start].path_counter[0] = *big.NewInt(1)
+	counter[start].path_counter[0] = 1
 	queue := []string{start}
 	for len(queue) > 0 {
 		top := queue[0]
@@ -135,7 +123,7 @@ func all_paths(devices map[string]Device, dependencies map[string]int, start str
 }
 
 func partOne() {
-	var result big.Int
+	var result uint64
 	start := time.Now()
 	devices := readFile("INPUT")
 	dep := dependencies(devices, "you")
@@ -145,7 +133,7 @@ func partOne() {
 }
 
 func partTwo() {
-	var result big.Int
+	var result uint64
 	start := time.Now()
 	devices := readFile("INPUT")
 	dep := dependencies(devices, "svr")
