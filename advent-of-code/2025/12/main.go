@@ -4,10 +4,11 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"time"
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 )
 
 const (
@@ -23,7 +24,7 @@ func printResult(dur time.Duration, part, result int) {
 
 type Present struct {
 	points [3][3]bool
-	size int
+	size   int
 }
 
 func parse_present(input string) Present {
@@ -40,7 +41,7 @@ func parse_present(input string) Present {
 	return p
 }
 
-func (p* Present) rotate() {
+func (p *Present) rotate() {
 	new_points := [3][3]bool{}
 	for i := range p.points {
 		for j := range p.points[i] {
@@ -51,8 +52,8 @@ func (p* Present) rotate() {
 }
 
 type Space struct {
-	width int
-	height int
+	width    int
+	height   int
 	counters []int
 }
 
@@ -102,7 +103,7 @@ func simple_filter(presents []Present, space Space) bool {
 func fit(present Present, grid [][]bool, width, height int) ([][]bool, bool) {
 	for i, o := range present.points {
 		for j, l := range o {
-			if i + height < len(grid) && j + width < len(grid[i+height]) {
+			if i+height < len(grid) && j+width < len(grid[i+height]) {
 				if grid[i+height][j+width] == l && l {
 					return grid, false
 				}
@@ -155,24 +156,35 @@ func test_grid(presents []Present, space Space, grid [][]bool, i int) bool {
 	return false
 }
 
-func test(presents []Present, space Space) bool {
+func test(presents []Present, space Space, c chan int, wg *sync.WaitGroup) {
+	defer wg.Done()
 	grid := make([][]bool, space.width)
 	for i := range space.width {
-		grid[i] = make([]bool, space.height) 
+		grid[i] = make([]bool, space.height)
 	}
-	return test_grid(presents, space, grid, 0)
+	if test_grid(presents, space, grid, 0) {
+		c <- 1
+	} else {
+		c <- 0
+	}
 }
 
 func partOne() {
 	result := 0
 	start := time.Now()
 	presents, spaces := readFile("INPUT")
+	c := make(chan int, len(spaces))
+	var wg sync.WaitGroup
 	for _, s := range spaces {
 		if simple_filter(presents, s) {
-			if test(presents, s) {
-				result += 1
-			}
+			wg.Add(1)
+			go test(presents, s, c, &wg)
 		}
+	}
+	wg.Wait()
+	close(c)
+	for i := range c {
+		result += i
 	}
 	end := time.Now()
 	printResult(end.Sub(start), 1, result)
