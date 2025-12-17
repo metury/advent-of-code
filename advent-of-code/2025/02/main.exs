@@ -1,3 +1,19 @@
+defmodule Printer do
+	def print_result(part, result, time) do
+		IO.puts("Part #{part} [#{IO.ANSI.blue()}#{IO.ANSI.bright()}#{time / 1000}ms#{IO.ANSI.reset()}]: #{IO.ANSI.yellow()}#{IO.ANSI.bright()}#{result}#{IO.ANSI.reset()}")
+	end
+  def print_day(year, day, name) do
+    IO.puts("Year #{IO.ANSI.green()}#{IO.ANSI.bright()}#{year}#{IO.ANSI.reset()} day #{IO.ANSI.green()}#{IO.ANSI.bright()}#{day} - #{name}#{IO.ANSI.reset()}")
+  end
+end
+
+defmodule Stopwatch do
+  def time(function) do
+    function
+    |> :timer.tc
+  end
+end
+
 defmodule Ranges do
   def halves(x) do
     text = "#{x}"
@@ -34,15 +50,15 @@ defmodule Ranges do
   end
 end
 
-IO.puts("Year 2025 day 2 - Gift Shop")
+Printer.print_day(2025, 2, "Gift Shop")
 
 if {:ok, content} = File.read("INPUT") do
-	[first, second] = String.trim(content)
+	{time, [first, second]} = Stopwatch.time(fn -> String.trim(content)
         |> String.split(",")
   |> Enum.filter(fn x -> String.length(x) > 0 end)
   |> Enum.map(fn x -> String.split(x, "-") |> Enum.map(fn y -> Integer.parse(y) end) end)
   |> Enum.map(fn [{x, _}, {y, _}] -> [Ranges.through_range(x,y), Ranges.silly_range(x,y)] end)
-  |> Enum.reduce([0,0], fn [a,b], [acc1, acc2] -> [acc1 + a, acc2 + b] end)
-	IO.puts("Part 1: #{first}")
-	IO.puts("Part 2: #{second}")
+  |> Enum.reduce([0,0], fn [a,b], [acc1, acc2] -> [acc1 + a, acc2 + b] end) end)
+	Printer.print_result(1, first, time)
+	Printer.print_result(2, second, time)
 end
