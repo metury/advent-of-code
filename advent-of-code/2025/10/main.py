@@ -12,7 +12,7 @@ class Printer:
     def print_result(part, result, time):
         print(f"Part {part} [{Printer.Blue}{time:.4f}s{Printer.Reset}]: {Printer.Yellow}{result}{Printer.Reset}")
     def print_day(year, day, name):
-        print(f"Year {Printer.Green}{year}{Printer.Reset} day {Printer.Green}day - name {Printer.Reset}")
+        print(f"Year {Printer.Green}{year}{Printer.Reset} day {Printer.Green}{day} - {name} {Printer.Reset}")
 
 
 class Button:
