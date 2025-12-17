@@ -1,7 +1,19 @@
 #!/usr/bin/env python3
 
+import time
 import highspy
 import numpy as np
+
+class Printer:
+    Blue   = "\033[1;34m"
+    Yellow = "\033[1;33m"
+    Green  = "\033[1;32m"
+    Reset  = "\033[0m"
+    def print_result(part, result, time):
+        print(f"Part {part} [{Printer.Blue}{time:.4f}s{Printer.Reset}]: {Printer.Yellow}{result}{Printer.Reset}")
+    def print_day(year, day, name):
+        print(f"Year {Printer.Green}{year}{Printer.Reset} day {Printer.Green}day - name {Printer.Reset}")
+
 
 class Button:
     def __init__(self, bracketed):
@@ -94,20 +106,24 @@ def find_shortest_path(machine):
 
 
 def part1():
+    start = time.perf_counter()
     machines = read_file("INPUT")
     result = 0
     for machine in machines:
         result += find_shortest_path(machine)
-    print(f"Part 1: {result}")
+    end = time.perf_counter()
+    Printer.print_result(1, result, end - start)
 
 def part2():
+    start = time.perf_counter()
     machines = read_file("INPUT")
     result = 0
     for machine in machines:
         result += solve_lp(machine)
-    print(f"Part 2: {int(result)}")
+    end = time.perf_counter()
+    Printer.print_result(2, int(result), end - start)
 
 if __name__ == "__main__":
-    print("Year 2025 day 10 - Factory")
+    Printer.print_day(2025,10,"Factory")
     part1()
     part2()
