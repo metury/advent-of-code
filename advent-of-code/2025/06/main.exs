@@ -1,3 +1,19 @@
+defmodule Printer do
+	def print_result(part, result, time) do
+		IO.puts("Part #{part} [#{IO.ANSI.blue()}#{IO.ANSI.bright()}#{time / 1000}ms#{IO.ANSI.reset()}]: #{IO.ANSI.yellow()}#{IO.ANSI.bright()}#{result}#{IO.ANSI.reset()}")
+	end
+  def print_day(year, day, name) do
+    IO.puts("Year #{IO.ANSI.green()}#{IO.ANSI.bright()}#{year}#{IO.ANSI.reset()} day #{IO.ANSI.green()}#{IO.ANSI.bright()}#{day} - #{name}#{IO.ANSI.reset()}")
+  end
+end
+
+defmodule Stopwatch do
+  def time(function) do
+    function
+    |> :timer.tc
+  end
+end
+
 defmodule QuickMath do
   def my_apply(a, b, operator) do
     case operator do
@@ -33,24 +49,24 @@ defmodule QuickMath do
   end
 end
 
-IO.puts("Year 2025 day 6 - Trash Compactor")
+Printer.print_day(2025, 6, "Trash Compactor")
 
 if {:ok, content} = File.read("INPUT") do
-	first = String.split(String.trim(content), "\n")
+	{t1, first} = Stopwatch.time(fn -> String.split(String.trim(content), "\n")
   |> Enum.map(fn x -> String.split(x, " ")
     |> Enum.filter(fn x -> String.length(x) > 0 end)
     end)
   |> Enum.zip()
   |> Enum.map(&Tuple.to_list/1)
   |> Enum.map(&QuickMath.row/1)
-  |> Enum.sum
+  |> Enum.sum end)
   
-  second = String.split(content, "\n")
+  {t2, second} = Stopwatch.time(fn -> String.split(content, "\n")
   |> Enum.map(&String.graphemes/1)
   |> Enum.filter(fn x -> length(x) > 0 end)
   |> Enum.zip()
   |> Enum.map(fn x -> Tuple.to_list(x) |> Enum.join() |> String.trim end)
-  |> QuickMath.reduce
-	IO.puts("Part 1: #{first}")
-	IO.puts("Part 2: #{second}")
+  |> QuickMath.reduce end)
+	Printer.print_result(1, first, t1)
+	Printer.print_result(2, second, t2)
 end

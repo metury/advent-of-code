@@ -1,4 +1,18 @@
-IO.puts("Year 2025 day 5 - Cafeteria")
+defmodule Printer do
+	def print_result(part, result, time) do
+		IO.puts("Part #{part} [#{IO.ANSI.blue()}#{IO.ANSI.bright()}#{time / 1000}ms#{IO.ANSI.reset()}]: #{IO.ANSI.yellow()}#{IO.ANSI.bright()}#{result}#{IO.ANSI.reset()}")
+	end
+  def print_day(year, day, name) do
+    IO.puts("Year #{IO.ANSI.green()}#{IO.ANSI.bright()}#{year}#{IO.ANSI.reset()} day #{IO.ANSI.green()}#{IO.ANSI.bright()}#{day} - #{name}#{IO.ANSI.reset()}")
+  end
+end
+
+defmodule Stopwatch do
+  def time(function) do
+    function
+    |> :timer.tc
+  end
+end
 
 defmodule Interval do
   def single_check(number, {from, to}) do
@@ -35,16 +49,20 @@ defmodule Interval do
   end
 end
 
-if {:ok, content} = File.read("INPUT") do
-  ranges = Regex.scan(~r/([0-9]+)\-([0-9]+)/, content)
-  |> Enum.map(fn [_, from, to] -> {Integer.parse(from), Integer.parse(to)} end)
-  |> Enum.map(fn {{from, _}, {to, _}} -> {from,to} end)
+Printer.print_day(2025, 5, "Cafeteria")
 
-  first = Regex.scan(~r/^([0-9]+)$/m, content)
+if {:ok, content} = File.read("INPUT") do
+  {time, ranges} = Stopwatch.time(fn -> Regex.scan(~r/([0-9]+)\-([0-9]+)/, content)
+  |> Enum.map(fn [_, from, to] -> {Integer.parse(from), Integer.parse(to)} end)
+  |> Enum.map(fn {{from, _}, {to, _}} -> {from,to} end) end)
+
+  {t1, first} = Stopwatch.time(fn -> Regex.scan(~r/^([0-9]+)$/m, content)
   |> Enum.map(fn [_, req] -> if {number, _} = Integer.parse(req) do number else -1 end end)
   |> Enum.filter(fn x -> Interval.all_check(x, ranges) end)
-  |> Enum.count
+  |> Enum.count end)
 
-	IO.puts("Part 1: #{first}")
-	IO.puts("Part 2: #{Interval.count(Interval.reduce_all(ranges))}")
+  {t2, second} = Stopwatch.time(fn -> Interval.count(Interval.reduce_all(ranges)) end)
+
+	Printer.print_result(1, first, time + t1)
+	Printer.print_result(2, second, time + t2)
 end
