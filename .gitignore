@@ -1,12 +1,13 @@
 main
 INPUT
+TEST
 OUTPUT
 aoc/
 adventofcode.md
-SUMMARY.md
 target/
 *.lock
 *.dot
 *.png
 *.o
 *.gch
+*.svg
