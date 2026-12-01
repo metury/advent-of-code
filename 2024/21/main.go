@@ -182,7 +182,6 @@ func squish(instr string) string {
 			} else {
 				runes[i-1], runes[i] = runes[i], runes[i-1]
 			}
-
 		}
 	}
 	return string(runes)
