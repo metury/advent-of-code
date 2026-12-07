@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 
 import time
-import numpy as np
 import sympy as sp
-import re
 
 
 class Printer:
@@ -58,15 +56,18 @@ def read_file(file):
 
 
 def solve(coordinates, positions):
+    mapping = {}
+    for i in range(len(positions)):
+        mapping[positions[i]] = i
     vars_list = sp.symbols(f"x0:{2 * len(positions)}")
     equations = []
     for coordinate in coordinates:
-        idx = positions.index(coordinate.name)
+        idx = mapping[coordinate.name]
         if coordinate.coordinates != [0, 0]:
             equations.append(sp.Eq(vars_list[2 * idx], coordinate.coordinates[0]))
             equations.append(sp.Eq(vars_list[2 * idx + 1], coordinate.coordinates[1]))
         elif len(coordinate.shifts) > 0:
-            idx2 = positions.index(coordinate.shifts[0])
+            idx2 = mapping[coordinate.shifts[0]]
             equations.append(
                 sp.Eq(vars_list[2 * idx] - vars_list[2 * idx2], coordinate.shifts[1])
             )
@@ -77,8 +78,8 @@ def solve(coordinates, positions):
                 )
             )
         else:
-            idx2 = positions.index(coordinate.between[0])
-            idx3 = positions.index(coordinate.between[1])
+            idx2 = mapping[coordinate.between[0]]
+            idx3 = mapping[coordinate.between[1]]
             equations.append(
                 sp.Eq(
                     2 * vars_list[2 * idx] - vars_list[2 * idx2] - vars_list[2 * idx3],
@@ -96,28 +97,17 @@ def solve(coordinates, positions):
     res = sp.solve(equations, vars_list)
     idx = positions.index("SHOVEL")
     i = positions.index("X")
-    print(res[vars_list[2 * idx]], res[vars_list[2 * idx + 1]])
-    print(res[vars_list[2 * i]], res[vars_list[2 * i + 1]])
-
-
-def part1():
-    start = time.perf_counter()
-    coordinates, positions = read_file("INPUT")
-    solve(coordinates, positions)
-    result = 0
-    end = time.perf_counter()
-    Printer.print_result(1, result, end - start)
-
-
-def part2():
-    start = time.perf_counter()
-    coordinates, positions = read_file("INPUT")
-    result = 0
-    end = time.perf_counter()
-    Printer.print_result(2, int(result), end - start)
+    return (
+        f"{res[vars_list[2 * idx]]},{res[vars_list[2 * idx + 1]]}",
+        f"{res[vars_list[2 * i]]},{res[vars_list[2 * i + 1]]}",
+    )
 
 
 if __name__ == "__main__":
     Printer.print_day(2026, 7, "Lava Flows")
-    part1()
-    part2()
+    start = time.perf_counter()
+    coordinates, positions = read_file("INPUT")
+    result1, result2 = solve(coordinates, positions)
+    end = time.perf_counter()
+    Printer.print_result(1, result1, end - start)
+    Printer.print_result(2, result2, end - start)
