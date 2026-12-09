@@ -15,21 +15,74 @@ const (
 	Reset  = "\033[0m"
 )
 
-func deepCopy(src [][]rune) [][]rune {
-	dst := make([][]rune, len(src))
-	// 2. Allocate and copy each inner slice independently
-	for i := range src {
-		dst[i] = make([]rune, len(src[i]))
-		copy(dst[i], src[i])
+const (
+	LR = iota
+	UL
+	UR
+	UD
+	LD
+	RD
+	BLOCK
+	EMPTY
+)
+
+type Grid struct {
+	grid [][]int
+}
+
+type coordinate struct {
+	x int
+	y int
+}
+
+func (c coordinate) up() coordinate {
+	return coordinate{c.x - 1, c.y}
+}
+
+func (c coordinate) down() coordinate {
+	return coordinate{c.x + 1, c.y}
+}
+
+func (c coordinate) left() coordinate {
+	return coordinate{c.x, c.y - 1}
+}
+
+func (c coordinate) right() coordinate {
+	return coordinate{c.x, c.y + 1}
+}
+
+func (c coordinate) neighbours(dir int) []coordinate {
+	switch dir {
+	case LR:
+		return []coordinate{c.left(), c.right()}
+	case UL:
+		return []coordinate{c.left(), c.up()}
+	case UR:
+		return []coordinate{c.up(), c.right()}
+	case UD:
+		return []coordinate{c.up(), c.down()}
+	case LD:
+		return []coordinate{c.left(), c.down()}
+	case RD:
+		return []coordinate{c.down(), c.right()}
+	default:
+		return []coordinate{}
 	}
-	return dst
+}
+
+func (g Grid) get(c coordinate) int {
+	return g.grid[c.x][c.y]
+}
+
+func (g Grid) set(c coordinate, val int) {
+	g.grid[c.x][c.y] = val
 }
 
 func printResult(dur time.Duration, part, result int) {
 	fmt.Println("Part " + fmt.Sprint(part) + " [" + Blue + fmt.Sprint(dur) + Reset + "]: " + Yellow + fmt.Sprint(result) + Reset)
 }
 
-func readFile(filePath string) [][]rune {
+func readFile(filePath string) Grid {
 	content, err := os.ReadFile(filePath)
 	if err != nil {
 		log.Fatal(err)
@@ -41,197 +94,82 @@ func readFile(filePath string) [][]rune {
 	}
 	grid = append([]string{tmp}, grid[:]...)
 	grid = append(grid, tmp)
-	res := [][]rune{}
+	res := [][]int{}
 	for i := range grid {
-		res = append(res, []rune(grid[i]))
-	}
-	return res
-}
-
-func decideTile(grid [][]rune, i, j int) {
-	if grid[i][j] == '.' {
-		top_block := grid[i-1][j] == '#' || grid[i-1][j] == 'L' || grid[i-1][j] == 'J' || grid[i-1][j] == '-'
-		bottom_block := grid[i+1][j] == '#' || grid[i+1][j] == 'F' || grid[i+1][j] == '7' || grid[i+1][j] == '-'
-		left_block := grid[i][j-1] == '#' || grid[i][j-1] == '7' || grid[i][j-1] == 'J' || grid[i][j-1] == '|'
-		right_block := grid[i][j+1] == '#' || grid[i][j+1] == 'L' || grid[i][j+1] == 'F' || grid[i][j+1] == '|'
-		if top_block && bottom_block {
-			grid[i][j] = '-'
-		} else if top_block && left_block {
-			grid[i][j] = 'F'
-		} else if top_block && right_block {
-			grid[i][j] = '7'
-		} else if bottom_block && left_block {
-			grid[i][j] = 'L'
-		} else if bottom_block && right_block {
-			grid[i][j] = 'J'
-		} else if left_block && right_block {
-			grid[i][j] = '|'
-		}
-		top_open := grid[i-1][j] == '|' || grid[i-1][j] == '7' || grid[i-1][j] == 'F'
-		bottom_open := grid[i+1][j] == '|' || grid[i+1][j] == 'J' || grid[i+1][j] == 'L'
-		left_open := grid[i][j-1] == '-' || grid[i][j-1] == 'F' || grid[i][j-1] == 'L'
-		right_open := grid[i][j+1] == '-' || grid[i][j+1] == 'J' || grid[i][j+1] == '7'
-		if left_open && right_open {
-			grid[i][j] = '-'
-		} else if bottom_open && right_open {
-			grid[i][j] = 'F'
-		} else if left_open && bottom_open {
-			grid[i][j] = '7'
-		} else if top_open && right_open {
-			grid[i][j] = 'L'
-		} else if left_open && top_open {
-			grid[i][j] = 'J'
-		} else if top_open && bottom_open {
-			grid[i][j] = '|'
-		}
-		if grid[i][j] != '.' {
-			decideTile(grid, i-1, j)
-			decideTile(grid, i+1, j)
-			decideTile(grid, i, j-1)
-			decideTile(grid, i, j+1)
-		}
-	}
-}
-
-func guess(grid [][]rune) ([][]rune, bool) {
-	best := [2]int{0, 0}
-	var best_possibilities map[rune]bool
-	best_val := 27
-	for i := range grid {
+		res = append(res, []int{})
 		for j := range grid[i] {
-			if grid[i][j] == '.' {
-				top_block := grid[i-1][j] == '#' || grid[i-1][j] == 'L' || grid[i-1][j] == 'J' || grid[i-1][j] == '-'
-				bottom_block := grid[i+1][j] == '#' || grid[i+1][j] == 'F' || grid[i+1][j] == '7' || grid[i+1][j] == '-'
-				left_block := grid[i][j-1] == '#' || grid[i][j-1] == '7' || grid[i][j-1] == 'J' || grid[i][j-1] == '|'
-				right_block := grid[i][j+1] == '#' || grid[i][j+1] == 'L' || grid[i][j+1] == 'F' || grid[i][j+1] == '|'
-				top_open := grid[i-1][j] == '|' || grid[i-1][j] == '7' || grid[i-1][j] == 'F'
-				bottom_open := grid[i+1][j] == '|' || grid[i+1][j] == 'J' || grid[i+1][j] == 'L'
-				left_open := grid[i][j-1] == '-' || grid[i][j-1] == 'F' || grid[i][j-1] == 'L'
-				right_open := grid[i][j+1] == '-' || grid[i][j+1] == 'J' || grid[i][j+1] == '7'
-				possibillities := make(map[rune]bool)
-				possibillities['7'] = !right_open && !top_open && !left_block && !bottom_block
-				possibillities['J'] = !bottom_open && !right_open && !left_block && !top_block
-				possibillities['F'] = !top_open && !left_open && !right_block && !bottom_block
-				possibillities['-'] = !top_open && !bottom_open && !left_block && !right_block
-				possibillities['|'] = !left_open && !right_open && !top_block && !bottom_block
-				possibillities['L'] = !bottom_open && !left_open && !top_block && !right_block
-				current_val := 0
-				for _, val := range possibillities {
-					if val {
-						current_val += 1
-					}
-				}
-				if current_val == 0 {
-					return grid, false
-				}
-				if current_val < best_val {
-					best = [2]int{i, j}
-					best_possibilities = possibillities
-					best_val = current_val
-				}
+			switch grid[i][j] {
+			case '|':
+				res[i] = append(res[i], UD)
+			case '-':
+				res[i] = append(res[i], LR)
+			case '.':
+				res[i] = append(res[i], EMPTY)
+			case '#':
+				res[i] = append(res[i], BLOCK)
+			case 'L':
+				res[i] = append(res[i], UR)
+			case 'J':
+				res[i] = append(res[i], UL)
+			case '7':
+				res[i] = append(res[i], LD)
+			case 'F':
+				res[i] = append(res[i], RD)
 			}
 		}
 	}
-	finished, contains_loop := oneLoop(grid)
-	if contains_loop && !finished {
-		return grid, false
-	} else if finished {
-		return grid, finished
-	}
-	i := best[0]
-	j := best[1]
-	for key, val := range best_possibilities {
-		if val {
-			grid[i][j] = key
-			cp_grid := deepCopy(grid)
-			decideTile(grid, i-1, j)
-			decideTile(grid, i+1, j)
-			decideTile(grid, i, j-1)
-			decideTile(grid, i, j+1)
-			g, done := guess(grid)
-			if done {
-				return g, true
-			} else {
-				grid = cp_grid
-				grid[i][j] = '.'
-			}
-		}
-	}
-	return grid, false
+	return Grid{res}
 }
 
-func oneLoop(grid [][]rune) (bool, bool) {
-	length := 0
-	var start [2]int
-	for i, row := range grid {
-		for j, elmt := range row {
-			if elmt != '#' {
-				length += 1
-				start = [2]int{i, j}
-			}
-			if elmt == '.' {
-				return false, false
-			}
+func decideTile(grid Grid, c coordinate) {
+	if grid.get(c) == EMPTY {
+		top_block := grid.get(c.up()) == BLOCK || grid.get(c.up()) == UR || grid.get(c.up()) == UL || grid.get(c.up()) == LR
+		bottom_block := grid.get(c.down()) == BLOCK || grid.get(c.down()) == RD || grid.get(c.down()) == LD || grid.get(c.down()) == LR
+		left_block := grid.get(c.left()) == BLOCK || grid.get(c.left()) == LD || grid.get(c.left()) == UL || grid.get(c.left()) == UD
+		right_block := grid.get(c.right()) == BLOCK || grid.get(c.right()) == UR || grid.get(c.right()) == RD || grid.get(c.right()) == UD
+		if top_block && bottom_block {
+			grid.set(c, LR)
+		} else if top_block && left_block {
+			grid.set(c, RD)
+		} else if top_block && right_block {
+			grid.set(c, LD)
+		} else if bottom_block && left_block {
+			grid.set(c, UR)
+		} else if bottom_block && right_block {
+			grid.set(c, UL)
+		} else if left_block && right_block {
+			grid.set(c, UD)
+		}
+		top_open := grid.get(c.up()) == RD || grid.get(c.up()) == LD || grid.get(c.up()) == UD
+		bottom_open := grid.get(c.down()) == UR || grid.get(c.down()) == UL || grid.get(c.down()) == UD
+		left_open := grid.get(c.left()) == UR || grid.get(c.left()) == RD || grid.get(c.left()) == LR
+		right_open := grid.get(c.right()) == UL || grid.get(c.right()) == LD || grid.get(c.right()) == LR
+		if left_open && right_open {
+			grid.set(c, LR)
+		} else if bottom_open && right_open {
+			grid.set(c, RD)
+		} else if left_open && bottom_open {
+			grid.set(c, LD)
+		} else if top_open && right_open {
+			grid.set(c, UR)
+		} else if left_open && top_open {
+			grid.set(c, UL)
+		} else if top_open && bottom_open {
+			grid.set(c, UD)
+		}
+		if grid.get(c) != EMPTY {
+			decideTile(grid, c.up())
+			decideTile(grid, c.down())
+			decideTile(grid, c.left())
+			decideTile(grid, c.right())
 		}
 	}
-	visited := make(map[[2]int]bool)
-	queue := [][2][2]int{{start, start}}
-	for len(queue) > 0 {
-		prev := queue[0]
-		queue = queue[1:]
-		top := prev[0]
-		_, ok := visited[top]
-		if ok {
-			return length == len(visited), true
-		}
-		visited[top] = true
-		last := prev[1]
-		var neigh [2][2]int
-		switch grid[top[0]][top[1]] {
-		case '|':
-			neigh = [2][2]int{
-				{top[0] - 1, top[1]},
-				{top[0] + 1, top[1]},
-			}
-		case '-':
-			neigh = [2][2]int{
-				{top[0], top[1] + 1},
-				{top[0], top[1] - 1},
-			}
-		case 'F':
-			neigh = [2][2]int{
-				{top[0] + 1, top[1]},
-				{top[0], top[1] + 1},
-			}
-		case '7':
-			neigh = [2][2]int{
-				{top[0], top[1] - 1},
-				{top[0] + 1, top[1]},
-			}
-		case 'L':
-			neigh = [2][2]int{
-				{top[0] - 1, top[1]},
-				{top[0], top[1] + 1},
-			}
-		case 'J':
-			neigh = [2][2]int{
-				{top[0] - 1, top[1]},
-				{top[0], top[1] - 1},
-			}
-		}
-		if neigh[0] == last {
-			queue = append(queue, [2][2]int{neigh[1], top})
-		} else {
-			queue = append(queue, [2][2]int{neigh[0], top})
-		}
-	}
-	return length == len(visited), true
 }
 
-func fill(grid [][]rune) {
-	for i, row := range grid {
+func fill(grid Grid) {
+	for i, row := range grid.grid {
 		for j := range row {
-			decideTile(grid, i, j)
+			decideTile(grid, coordinate{i, j})
 		}
 	}
 }
@@ -242,23 +180,23 @@ func printGrid(grid [][]rune) {
 	}
 }
 
-func compute(grid [][]rune) int {
+func compute(grid Grid) int {
 	res := 0
-	for i, row := range grid {
+	for i, row := range grid.grid {
 		for j, elmt := range row {
 			mult := 1 + (i - 1) + (j-1)*1000
 			switch elmt {
-			case '|':
+			case UD:
 				res += 2 * mult
-			case '-':
+			case LR:
 				res += 3 * mult
-			case 'F':
+			case RD:
 				res += 5 * mult
-			case '7':
+			case LD:
 				res += 7 * mult
-			case 'L':
+			case UR:
 				res += 11 * mult
-			case 'J':
+			case UL:
 				res += 13 * mult
 			}
 
@@ -280,10 +218,9 @@ func partOne() {
 func partTwo() {
 	var result int
 	start := time.Now()
-	grid := readFile("INPUT")
+	grid := readFile("TEST")
 	fill(grid)
-	g, _ := guess(grid)
-	result = compute(g)
+	result = compute(grid)
 	end := time.Now()
 	printResult(end.Sub(start), 2, result)
 }
