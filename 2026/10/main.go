@@ -7,6 +7,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -142,9 +143,10 @@ func readFile(filePath string) []Maze {
 	return mazes
 }
 
-func robotToShelter(maze Maze, robot Position) []int {
+func robotToShelter(maze Maze, robot Position, shelter Position, ch chan []int, wg *sync.WaitGroup) {
 	distances := []int{}
 	visited := make(map[Position]int)
+	defer wg.Done()
 	queue := []Distance{{robot, 0}}
 	for len(queue) > 0 {
 		top := queue[0]
@@ -154,6 +156,9 @@ func robotToShelter(maze Maze, robot Position) []int {
 			continue
 		}
 		visited[top.position] = top.dist + 1
+		if top.position == shelter {
+			break
+		}
 		queue = append(queue, Distance{top.position.up(), top.dist + 1})
 		queue = append(queue, Distance{top.position.down(), top.dist + 1})
 		queue = append(queue, Distance{top.position.left(), top.dist + 1})
@@ -167,17 +172,18 @@ func robotToShelter(maze Maze, robot Position) []int {
 			distances = append(distances, -1)
 		}
 	}
-	return distances
+	ch <- distances
 }
 
 func pseudeHash(pos []Position) string {
 	return fmt.Sprint(pos)
 }
 
-func robotsToShelter(maze Maze) int {
+func robotsToShelter(maze Maze, c chan int, w *sync.WaitGroup) {
 	rps := maze.robots
+	defer w.Done()
 	visited := make(map[string]int)
-	queue := []MultiDistance{{rps, 0, findPaths(maze)}}
+	queue := []MultiDistance{{rps, 0, findCustomPaths(maze, maze.robots)}}
 	for len(queue) > 0 {
 		top := queue[0]
 		queue = queue[1:]
@@ -210,16 +216,21 @@ func robotsToShelter(maze Maze) int {
 			return cmp.Compare(a.min, b.min)
 		})
 	}
-	return visited[pseudeHash(maze.shelters)]
+	c <- visited[pseudeHash(maze.shelters)]
 }
 
-func findPaths(maze Maze) int {
-	robot_distances := [][]int{}
+func findPaths(maze Maze, c chan int, w *sync.WaitGroup) {
+	ch := make(chan []int, len(maze.robots))
+	defer w.Done()
+	var wg sync.WaitGroup
 	for i := range maze.robots {
-		robot_distances = append(robot_distances, robotToShelter(maze, maze.robots[i]))
+		wg.Add(1)
+		go robotToShelter(maze, maze.robots[i], maze.shelters[i], ch, &wg)
 	}
+	wg.Wait()
+	close(ch)
 	res := 0
-	for _, dist := range robot_distances {
+	for dist := range ch {
 		for _, val := range dist {
 			if val != -1 {
 				res += val
@@ -227,16 +238,20 @@ func findPaths(maze Maze) int {
 			}
 		}
 	}
-	return res
+	c <- res
 }
 
 func findCustomPaths(maze Maze, positions []Position) int {
-	robot_distances := [][]int{}
+	ch := make(chan []int, len(maze.robots))
+	var wg sync.WaitGroup
 	for i := range maze.robots {
-		robot_distances = append(robot_distances, robotToShelter(maze, positions[i]))
+		wg.Add(1)
+		go robotToShelter(maze, positions[i], maze.shelters[i], ch, &wg)
 	}
+	wg.Wait()
+	close(ch)
 	res := 0
-	for _, dist := range robot_distances {
+	for dist := range ch {
 		for _, val := range dist {
 			if val != -1 && val > res {
 				res = val
@@ -251,8 +266,16 @@ func partOne() {
 	result := 1
 	start := time.Now()
 	mazes := readFile("INPUT")
+	c := make(chan int, len(mazes))
+	var w sync.WaitGroup
 	for _, maze := range mazes {
-		result *= findPaths(maze)
+		w.Add(1)
+		go findPaths(maze, c, &w)
+	}
+	w.Wait()
+	close(c)
+	for val := range c {
+		result *= val
 	}
 	end := time.Now()
 	printResult(end.Sub(start), 1, result)
@@ -262,8 +285,16 @@ func partTwo() {
 	result := 1
 	start := time.Now()
 	mazes := readFile("INPUT")
+	c := make(chan int, len(mazes))
+	var w sync.WaitGroup
 	for _, maze := range mazes {
-		result *= robotsToShelter(maze)
+		w.Add(1)
+		go robotsToShelter(maze, c, &w)
+	}
+	w.Wait()
+	close(c)
+	for val := range c {
+		result *= val
 	}
 	end := time.Now()
 	printResult(end.Sub(start), 2, result)
