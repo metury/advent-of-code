@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"log"
+	"math"
 	"os"
 	"strconv"
 	"strings"
@@ -20,118 +21,82 @@ func printResult(dur time.Duration, part, result int) {
 	fmt.Println("Part " + fmt.Sprint(part) + " [" + Blue + fmt.Sprint(dur) + Reset + "]: " + Yellow + fmt.Sprint(result) + Reset)
 }
 
-type extInt struct {
-	value    int
-	infinite bool
-}
-
-func (x extInt) more(val int) bool {
-	if x.infinite {
-		return true
-	}
-	return val <= x.value
-}
-
-func (x extInt) less(val int) bool {
-	if x.infinite {
-		return true
-	}
-	return val >= x.value
-}
-
 type Interval struct {
-	lower extInt
-	upper extInt
+	lower float64
+	upper float64
+}
+
+func (in Interval) add(val float64) Interval {
+	i := Interval{in.lower, in.upper}
+	i.lower += val
+	i.upper += val
+	return i
+}
+
+func (in Interval) multiply(val float64) Interval {
+	i := newInterval()
+	i.upper, i.lower = val*in.upper, val*in.lower
+	return i
+}
+
+func (in Interval) repair() Interval {
+	if in.lower > in.upper || in.lower == math.Inf(1) || in.upper == math.Inf(-1) {
+		in.lower, in.upper = in.upper, in.lower
+	}
+	return in
 }
 
 func newInterval() Interval {
-	return Interval{lower: extInt{infinite: true}, upper: extInt{infinite: true}}
+	return Interval{lower: math.Inf(-1), upper: math.Inf(1)}
 }
 
-func newIntervalLower(lower int) Interval {
-	return Interval{lower: extInt{value: lower}, upper: extInt{infinite: true}}
-}
-
-func newIntervalUpper(upper int) Interval {
-	return Interval{lower: extInt{infinite: true}, upper: extInt{value: upper}}
-}
-
-func (in Interval) contains(val int) bool {
-	return in.lower.less(val) && in.upper.more(val)
+func (in Interval) contains(val float64) bool {
+	return in.lower <= val && in.upper >= val
 }
 
 func (in Interval) nonEmpty() bool {
-	if in.lower.infinite || in.upper.infinite {
-		return true
-	}
-	return in.lower.value <= in.upper.value
+	return in.lower <= in.upper
 }
 
 func (in Interval) isOpen() bool {
-	return in.lower.infinite && in.upper.infinite
-}
-
-func (in Interval) inverse() Interval {
-	if in.lower.infinite {
-		return Interval{upper: extInt{infinite: true}, lower: extInt{value: in.upper.value + 1}}
-	} else {
-		return Interval{lower: extInt{infinite: true}, upper: extInt{value: in.lower.value - 1}}
-	}
+	return in.lower == math.Inf(-1) && in.upper == math.Inf(1)
 }
 
 func (in Interval) intersection(i Interval) Interval {
 	inn := newInterval()
-	if in.lower.infinite {
-		inn.lower = i.lower
-	} else if i.lower.infinite {
-		inn.lower = in.lower
-	} else {
-		inn.lower = extInt{value: max(in.lower.value, i.lower.value)}
-	}
-	if in.upper.infinite {
-		inn.upper = i.upper
-	} else if i.upper.infinite {
-		inn.upper = in.upper
-	} else {
-		inn.upper = extInt{value: min(in.upper.value, i.upper.value)}
-	}
+	i.lower += 1
+	i.upper -= 1
+	inn.lower = max(in.lower, i.lower)
+	inn.upper = min(in.upper, i.upper)
 	return inn
 }
 
 func (in Interval) union(i Interval) Interval {
 	inn := newInterval()
-	if in.lower.infinite || i.lower.infinite {
-		inn.lower.infinite = true
-	} else {
-		inn.lower = extInt{value: min(in.lower.value, i.lower.value)}
-	}
-	if in.upper.infinite || i.upper.infinite {
-		inn.upper.infinite = true
-	} else {
-		inn.upper = extInt{value: max(in.upper.value, i.upper.value)}
+	inn.lower = min(in.lower, i.lower)
+	inn.upper = max(in.upper, i.upper)
+	return inn
+}
+
+func (in Interval) sub(smaller Interval) Interval {
+	inn := newInterval()
+	if smaller.lower != in.lower {
+		inn.lower = in.lower
+		inn.upper = smaller.lower - 1
+	} else if smaller.upper != in.upper {
+		inn.lower = smaller.upper + 1
+		inn.upper = in.upper
 	}
 	return inn
 }
 
 type Instruction struct {
-	mult       int
-	add        int
+	mult       float64
+	add        float64
 	constraint Interval
 }
 
-type Result struct {
-	value    int
-	interval Interval
-}
-
-func (r Result) print() {
-	fmt.Print("VALUE: ")
-	fmt.Println(r.value)
-	fmt.Print(" INTERVAL:")
-	fmt.Println(r.interval)
-}
-
-func (i Instruction) process(val int) int {
+func (i Instruction) process(val float64) float64 {
 	if !i.constraint.contains(val) {
 		return val
 	}
@@ -139,23 +104,34 @@ func (i Instruction) process(val int) int {
 	return res
 }
 
-func (i Instruction) reverse_process(res map[int]Interval) map[int]Interval {
-	new_res := make(map[int]Interval)
-	for key, interval := range res {
-		value := (key - i.add) * i.mult
-		last_interval, ok := new_res[value]
-		fmt.Println(key, interval)
-		if i.constraint.contains(value) {
-			new_res[value] = newInterval()
-		}
-		if !i.constraint.isOpen() {
-			new_interval := i.constraint.inverse().intersection(interval)
-			if new_interval.nonEmpty() && new_interval.contains(key) {
+func (i Instruction) process_intervals(res map[Interval]int) map[Interval]int {
+	new_res := make(map[Interval]int)
+	// fmt.Println(res)
+	for interval, count := range res {
+		inside := interval.intersection(i.constraint)
+		if inside.nonEmpty() {
+			inside_new := inside.multiply(i.mult).add(i.add).repair()
+			val, ok := new_res[inside_new]
+			if ok {
+				new_res[inside_new] = val + count
+			} else {
+				new_res[inside_new] = count
+			}
+			outside := interval.sub(inside)
+			if !i.constraint.isOpen() && !outside.isOpen() {
+				val, ok := new_res[outside]
 				if ok {
-					new_res[key] = new_interval.union(last_interval)
+					new_res[outside] = val + count
 				} else {
-					new_res[key] = new_interval
+					new_res[outside] = count
 				}
+			}
+		} else {
+			val, ok := new_res[interval]
+			if ok {
+				new_res[interval] = val + count
+			} else {
+				new_res[interval] = count
 			}
 		}
 	}
@@ -183,17 +159,17 @@ func parse(line string) Instruction {
 			mult *= -1
 		}
 	}
-	constr := Interval{lower: extInt{infinite: true}, upper: extInt{infinite: true}}
+	constr := newInterval()
 	if len(parts) > 5 {
 		cond := parts[7]
 		constr_val, _ := strconv.Atoi(parts[8])
 		if cond == "<" {
-			constr.upper = extInt{value: constr_val - 1, infinite: false}
+			constr.upper = float64(constr_val)
 		} else {
-			constr.lower = extInt{value: constr_val + 1, infinite: false}
+			constr.lower = float64(constr_val)
 		}
 	}
-	return Instruction{mult, add, constr}
+	return Instruction{float64(mult), float64(add), constr}
 }
 
 func readFile(filePath string) []Instruction {
@@ -210,7 +186,7 @@ func readFile(filePath string) []Instruction {
 }
 
 func partOne() {
-	var result int
+	var result float64
 	start := time.Now()
 	instructions := readFile("INPUT")
 	result = 2026
@@ -218,20 +194,23 @@ func partOne() {
 		result = i.process(result)
 	}
 	end := time.Now()
-	printResult(end.Sub(start), 1, result)
+	printResult(end.Sub(start), 1, int(result))
 }
 
 func partTwo() {
 	var result int
 	start := time.Now()
-	instructions := readFile("TEST")
-	res := make(map[int]Interval)
-	res[2026] = newInterval()
-	for i := len(instructions) - 1; i >= 0; i-- {
-		fmt.Println(i, len(res))
-		res = instructions[i].reverse_process(res)
+	instructions := readFile("INPUT")
+	res := make(map[Interval]int)
+	res[newInterval()] = 1
+	for _, i := range instructions {
+		res = i.process_intervals(res)
 	}
-	result = len(res)
+	for key, count := range res {
+		if key.contains(2026) {
+			result += count
+		}
+	}
 	end := time.Now()
 	printResult(end.Sub(start), 2, result)
 }
